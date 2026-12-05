@@ -2,77 +2,168 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Myndset</title>
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="theme-color" content="#14161f">
+<meta name="theme-color" content="#2a2350">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <style>
-  :root { color-scheme: dark; --bg:#14161f; --card:#1d2030; --text:#e8eaf2; --muted:#9aa0b5;
-          --att:#4fb3ff; --med:#b48cff; --good:#3ecf8e; --warn:#f5b041; --bad:#f2545b; }
-  * { box-sizing: border-box; }
-  body { margin:0; font:15px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-         background:var(--bg); color:var(--text); }
-  header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px 16px;
-           position:sticky; top:0; background:var(--bg); z-index:1; }
-  h1 { font-size:20px; margin:0 auto 0 0; }
-  button { font:inherit; padding:10px 14px; border-radius:10px; border:0; cursor:pointer;
-           background:#2c3147; color:var(--text); min-height:44px; }
-  button.primary { background:var(--att); color:#06121f; font-weight:600; }
-  button:disabled { opacity:.45; cursor:default; }
-  main { display:grid; gap:12px; padding:0 16px 24px;
-         grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); }
-  .card { background:var(--card); border-radius:14px; padding:14px; }
-  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 8px; }
-  .wide { grid-column:1 / -1; }
-  .gauges { display:flex; gap:12px; }
-  .gauge { flex:1; text-align:center; }
-  .gauge .num { font-size:44px; font-weight:700; }
-  .gauge .lbl { color:var(--muted); }
-  .meter { height:8px; background:#2c3147; border-radius:4px; overflow:hidden; margin-top:6px; }
-  .meter div { height:100%; width:0; transition:width .4s; }
-  canvas { width:100%; height:160px; display:block; }
-  #status { padding:0 16px 8px; color:var(--muted); }
-  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--muted); margin-right:6px; }
+  :root { color-scheme: dark; --text:#fff8ec; --muted:#d9cfe8; --att:#7cc8ff; --med:#f3b6ff;
+          --good:#7ee2a8; --warn:#ffd27a; --bad:#ff8f8f; --gold:#ffc25c; --panel:rgba(255,255,255,.10);
+          --lift:0; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html, body { margin:0; min-height:100%; }
+  body { font:16px/1.45 "Nunito", ui-rounded, "SF Pro Rounded", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+         color:var(--text); background:#1d1840; }
+
+  /* ---------- sky scene ---------- */
+  #scene { position:relative; height:min(72vh, 640px); min-height:420px; overflow:hidden;
+           background:linear-gradient(180deg, var(--sky1, #2a2350) 0%, var(--sky2, #5a3f7a) 60%, var(--sky3, #c77d8e) 100%);
+           transition:background 2s; }
+  .sun { position:absolute; left:50%; top:12%; width:240px; height:240px; margin-left:-120px; border-radius:50%;
+         background:radial-gradient(circle, rgba(255,214,140,.55), rgba(255,214,140,0) 70%);
+         opacity:calc(.25 + var(--lift) * .75); transition:opacity 2s; }
+  .star { position:absolute; width:3px; height:3px; border-radius:50%; background:#fff;
+          opacity:calc((1 - var(--lift)) * .8); animation:twinkle 3s infinite alternate; }
+  @keyframes twinkle { from { transform:scale(.6); } to { transform:scale(1.2); } }
+  .cloud { position:absolute; height:60px; border-radius:60px; background:rgba(255,255,255,.16); filter:blur(2px);
+           animation:drift linear infinite; }
+  .cloud::before, .cloud::after { content:""; position:absolute; border-radius:50%; background:inherit; }
+  .cloud::before { width:70px; height:70px; left:20%; top:-30px; }
+  .cloud::after { width:50px; height:50px; left:55%; top:-20px; }
+  @keyframes drift { from { transform:translateX(-260px); } to { transform:translateX(calc(100vw + 260px)); } }
+  .hill { position:absolute; left:-10%; right:-10%; bottom:-60px; height:150px; border-radius:50% 50% 0 0;
+          background:linear-gradient(#3e6e5a, #2a4d40); }
+  .hill.back { bottom:-30px; height:170px; left:-40%; right:30%; background:#365f55; opacity:.8; }
+
+  #buddy { position:absolute; left:50%; bottom:70px; width:clamp(180px, 34vh, 260px);
+           transform:translate(-50%, calc(var(--y, 0) * -1px)); will-change:transform; }
+  #buddy svg { width:100%; display:block; overflow:visible; }
+  #shadow { position:absolute; left:50%; bottom:62px; width:150px; height:22px; margin-left:-75px; border-radius:50%;
+            background:rgba(0,0,0,.35); filter:blur(4px);
+            transform:scale(calc(1 - var(--lift) * .7)); opacity:calc(.9 - var(--lift) * .7); }
+  .aura { transform-origin:100px 120px; animation:breathe 5s ease-in-out infinite; }
+  @keyframes breathe { 0%,100% { transform:scale(.92); } 50% { transform:scale(1.08); } }
+  .sparkle { position:absolute; width:8px; height:8px; border-radius:50%; pointer-events:none;
+             background:radial-gradient(circle, #fff, var(--gold) 50%, transparent 70%);
+             animation:rise 2.4s ease-out forwards; }
+  @keyframes rise { from { transform:translateY(0) scale(1); opacity:1; } to { transform:translateY(-140px) scale(.3); opacity:0; } }
+
+  #message { position:absolute; left:0; right:0; top:22px; text-align:center; padding:0 20px; }
+  #message .big { font-size:clamp(22px, 5vw, 30px); font-weight:800; text-shadow:0 2px 12px rgba(0,0,0,.25); }
+  #message .small { color:rgba(255,255,255,.92); margin-top:4px; font-weight:600; text-shadow:0 1px 8px rgba(0,0,0,.35); }
+
+  #scoreTag { position:absolute; right:16px; bottom:18px; background:rgba(0,0,0,.25); border-radius:999px;
+              padding:6px 14px; font-weight:700; backdrop-filter:blur(6px); }
+
+  /* ---------- controls ---------- */
+  .sheet { margin-top:-24px; position:relative; border-radius:24px 24px 0 0; padding:20px 16px 28px;
+           background:#241e47; max-width:760px; margin-left:auto; margin-right:auto; }
+  .meters { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .meter { background:var(--panel); border-radius:18px; padding:12px 14px; }
+  .meter .top { display:flex; justify-content:space-between; align-items:baseline; }
+  .meter .name { font-weight:700; }
+  .meter .num { font-size:26px; font-weight:800; }
+  .track { height:10px; border-radius:5px; background:rgba(255,255,255,.12); overflow:hidden; margin-top:6px; }
+  .track div { height:100%; width:0; border-radius:5px; transition:width .6s; }
+  .chip { display:inline-flex; align-items:center; gap:8px; padding:8px 14px; border-radius:999px; background:var(--panel);
+          margin:14px 0 0; font-weight:600; }
+  .dot { width:10px; height:10px; border-radius:50%; background:var(--muted); }
+  .buttons { display:flex; flex-wrap:wrap; gap:10px; margin-top:16px; }
+  button { font:inherit; font-weight:700; padding:14px 20px; border-radius:16px; border:0; cursor:pointer;
+           background:var(--panel); color:var(--text); min-height:52px; flex:1 1 140px; }
+  button.primary { background:linear-gradient(135deg, #ffcf70, #ff9a76); color:#3a1d14; }
+  button:disabled { opacity:.4; cursor:default; }
+  button[hidden] { display:none; }
+  #note { margin-top:12px; color:var(--warn); }
+
+  details { margin-top:18px; background:var(--panel); border-radius:18px; padding:4px 14px; }
+  summary { cursor:pointer; padding:10px 0; font-weight:700; }
+  .card { margin:6px 0 14px; }
+  .card h2 { font-size:12px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 6px; }
+  canvas { width:100%; height:140px; display:block; }
   .stats { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; }
   .stats span:nth-child(odd) { color:var(--muted); }
-  #note { padding:0 16px 12px; color:var(--warn); }
+  @media (prefers-reduced-motion: reduce) { .cloud, .aura, .star { animation:none; } }
 </style>
 </head>
 <body>
-<header>
-  <h1>Myndset</h1>
-  <button id="connect" class="primary">Connect headset</button>
-  <button id="demo">Demo mode</button>
-  <button id="disconnect" disabled>Disconnect</button>
-  <button id="record" disabled>Start recording</button>
-</header>
-<div id="note" hidden></div>
-<div id="status"><span class="dot" id="dot"></span><span id="statusText">Not connected</span></div>
-<main>
-  <section class="card">
-    <h2>eSense</h2>
-    <div class="gauges">
-      <div class="gauge"><div class="num" id="att" style="color:var(--att)">–</div><div class="lbl">Attention</div>
-        <div class="meter"><div id="attBar" style="background:var(--att)"></div></div></div>
-      <div class="gauge"><div class="num" id="med" style="color:var(--med)">–</div><div class="lbl">Meditation</div>
-        <div class="meter"><div id="medBar" style="background:var(--med)"></div></div></div>
-    </div>
-  </section>
-  <section class="card">
-    <h2>Signal</h2>
-    <div class="stats">
-      <span>Contact</span><span id="signal">–</span>
-      <span>Raw rate</span><span id="rate">–</span>
-      <span>Blinks</span><span id="blinks">0</span>
-      <span>Packets</span><span id="packets">0 ok, 0 bad</span>
-      <span>Recording</span><span id="recInfo">off</span>
-    </div>
-  </section>
-  <section class="card wide"><h2>Raw EEG (last 2 s)</h2><canvas id="raw" height="160"></canvas></section>
-  <section class="card"><h2>Attention / meditation (last 2 min)</h2><canvas id="trend" height="160"></canvas></section>
-  <section class="card"><h2>Band power (log scale)</h2><canvas id="bands" height="160"></canvas></section>
-</main>
+<section id="scene" aria-label="Meditation buddy">
+  <div class="sun"></div>
+  <div id="stars"></div>
+  <div class="cloud" style="width:160px; top:26%; animation-duration:70s; animation-delay:-20s"></div>
+  <div class="cloud" style="width:120px; top:48%; animation-duration:90s; animation-delay:-60s"></div>
+  <div class="cloud" style="width:200px; top:14%; animation-duration:110s; animation-delay:-5s"></div>
+  <div class="hill back"></div>
+  <div class="hill"></div>
+  <div id="shadow"></div>
+  <div id="buddy">
+    <svg viewBox="0 0 200 220" role="img" aria-label="A smiling meditating figure">
+      <defs>
+        <radialGradient id="auraG"><stop offset="0" stop-color="#ffe3a3" stop-opacity=".9"/><stop offset="1" stop-color="#ffe3a3" stop-opacity="0"/></radialGradient>
+        <linearGradient id="robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb347"/><stop offset="1" stop-color="#f0803c"/></linearGradient>
+      </defs>
+      <circle class="aura" id="aura" cx="100" cy="120" r="105" fill="url(#auraG)" opacity=".4"/>
+      <!-- crossed legs -->
+      <ellipse cx="100" cy="190" rx="78" ry="24" fill="#e8743a"/>
+      <ellipse cx="62" cy="186" rx="16" ry="9" fill="#ffd9b0"/>
+      <ellipse cx="138" cy="186" rx="16" ry="9" fill="#ffd9b0"/>
+      <!-- body / robe -->
+      <path d="M58 182 Q56 112 100 104 Q144 112 142 182 Z" fill="url(#robe)"/>
+      <path d="M84 108 Q100 140 96 182" stroke="#e8743a" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <!-- hands resting in lap -->
+      <ellipse cx="100" cy="172" rx="22" ry="10" fill="#ffd9b0"/>
+      <ellipse cx="100" cy="168" rx="12" ry="5" fill="#ffc994"/>
+      <!-- head -->
+      <ellipse cx="62" cy="72" rx="7" ry="16" fill="#ffd0a0"/>
+      <ellipse cx="138" cy="72" rx="7" ry="16" fill="#ffd0a0"/>
+      <circle cx="100" cy="66" r="38" fill="#ffd9b0"/>
+      <circle cx="100" cy="26" r="12" fill="#3b2b4f"/>
+      <path d="M63 58 Q66 30 100 28 Q134 30 137 58 Q120 44 100 44 Q80 44 63 58 Z" fill="#3b2b4f"/>
+      <!-- face -->
+      <path id="eyeL" d="M78 68 Q86 74 94 68" stroke="#3b2b4f" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path id="eyeR" d="M106 68 Q114 74 122 68" stroke="#3b2b4f" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <path id="mouth" d="M90 86 Q100 94 110 86" stroke="#b3554a" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+      <circle cx="78" cy="82" r="6" fill="#ff9e9e" opacity=".45"/>
+      <circle cx="122" cy="82" r="6" fill="#ff9e9e" opacity=".45"/>
+      <circle cx="100" cy="52" r="2.5" fill="#e8743a"/>
+    </svg>
+  </div>
+  <div id="message"><div class="big" id="msgBig">Hello!</div><div class="small" id="msgSmall">Connect your headset, or try the demo.</div></div>
+  <div id="scoreTag" hidden>Calm level <span id="score">0</span></div>
+</section>
+
+<section class="sheet">
+  <div class="meters">
+    <div class="meter"><div class="top"><span class="name">🎯 Focus</span><span class="num" id="att">–</span></div>
+      <div class="track"><div id="attBar" style="background:var(--att)"></div></div></div>
+    <div class="meter"><div class="top"><span class="name">🌸 Calm</span><span class="num" id="med">–</span></div>
+      <div class="track"><div id="medBar" style="background:var(--med)"></div></div></div>
+  </div>
+  <div class="chip"><span class="dot" id="dot"></span><span id="statusText">Not connected</span></div>
+  <div class="buttons">
+    <button id="connect" class="primary">Connect headset</button>
+    <button id="demo">Try the demo</button>
+    <button id="record" hidden>⏺ Record session</button>
+    <button id="disconnect" hidden>Stop</button>
+  </div>
+  <div id="note" hidden></div>
+
+  <details id="details">
+    <summary>Brainwave details</summary>
+    <div class="card"><h2>Signal</h2>
+      <div class="stats">
+        <span>Contact</span><span id="signal">–</span>
+        <span>Raw rate</span><span id="rate">–</span>
+        <span>Blinks</span><span id="blinks">0</span>
+        <span>Packets</span><span id="packets">0 ok, 0 bad</span>
+        <span>Recording</span><span id="recInfo">off</span>
+      </div></div>
+    <div class="card"><h2>Raw EEG (last 2 s)</h2><canvas id="raw"></canvas></div>
+    <div class="card"><h2>Focus and calm (last 2 min)</h2><canvas id="trend"></canvas></div>
+    <div class="card"><h2>Band power (log scale)</h2><canvas id="bands"></canvas></div>
+  </details>
+</section>
 <script type="module" src="app.js"></script>
 </body>
 </html>

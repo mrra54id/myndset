@@ -1,5 +1,5 @@
 // Caches the app so it opens offline once installed.
-const CACHE = "myndset-v1";
+const CACHE = "myndset-v2";
 const FILES = ["./", "index.html", "app.js", "thinkgear.js", "manifest.webmanifest", "icon.svg"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES))));
 self.addEventListener("activate", (e) => e.waitUntil(
