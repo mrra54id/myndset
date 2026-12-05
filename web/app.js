@@ -1,4 +1,5 @@
 import { BANDS, Parser, SimulatedHeadset } from "./thinkgear.js";
+import { BAND_INFO, bandShares, drawStar } from "./star.js";
 
 const SPP_UUID = "00001101-0000-1000-8000-00805f9b34fb"; // Bluetooth Serial Port Profile
 const BAUD = 57600;
@@ -322,6 +323,53 @@ function animateBuddy(now) {
   $("score").textContent = Math.round(target * 100);
 }
 
+// ---------- view switch and technical view ----------
+
+$("legend").innerHTML = BAND_INFO.map((b) => `
+  <div class="row" style="color:${b.color}">
+    <span class="sw"></span>
+    <span class="nm">${b.sym} ${b.name}<span class="hz">${b.hz}</span></span>
+    <span class="pc" id="pc-${b.key}">--</span>
+    <span class="nt">${b.note}</span>
+    <span class="bar"><div id="bar-${b.key}"></div></span>
+  </div>`).join("");
+
+function setView(v) {
+  const tech = v === "tech";
+  document.body.classList.toggle("tech", tech);
+  $("scene").hidden = tech;
+  $("tech").hidden = !tech;
+  $("viewBuddy").setAttribute("aria-pressed", String(!tech));
+  $("viewTech").setAttribute("aria-pressed", String(tech));
+  try { localStorage.setItem("myndset-view", v); } catch {}
+}
+$("viewBuddy").onclick = () => setView("buddy");
+$("viewTech").onclick = () => setView("tech");
+setView((() => { try { return localStorage.getItem("myndset-view"); } catch { return null; } })() || "buddy");
+
+function updateTech(now) {
+  drawStar($("star"), state, now);
+  const ps = state.poorSignal;
+  const live = state.bands && ps != null && ps < 200;
+  const shares = live ? bandShares(state.bands) : null;
+  BAND_INFO.forEach((b, i) => {
+    $("pc-" + b.key).textContent = shares ? (shares[i] * 100).toFixed(1) + "%" : "--";
+    $("bar-" + b.key).style.width = shares ? Math.min(100, shares[i] * 100 * 1.5) + "%" : "0";
+  });
+  if (shares) {
+    const i = shares.indexOf(Math.max(...shares));
+    $("dominant").textContent = `${BAND_INFO[i].sym} ${BAND_INFO[i].name} · ${BAND_INFO[i].note.split(";")[0].toLowerCase()}`;
+    $("dominant").style.color = BAND_INFO[i].color;
+  } else {
+    $("dominant").textContent = !state.port ? "Connect or try the demo" : "Waiting for signal";
+    $("dominant").style.color = "";
+  }
+  $("tAtt").textContent = state.att ?? "--";
+  $("tMed").textContent = state.med ?? "--";
+  $("tSig").textContent = ps == null ? "--" : ps === 0 ? "OK" : ps >= 200 ? "NO CONTACT" : ps;
+  $("tRate").textContent = state.port ? Math.round(lastRate.rate) : 0;
+}
+
 function render() {
   const now = performance.now();
   if (now - lastRate.t >= 1000) {
@@ -341,7 +389,7 @@ function render() {
   if (state.port && state.port !== "demo" && state.parser.good > 0) {
     setStatus(ps === 0 ? "Headset connected, good signal" : "Headset connected, adjust the fit", ps === 0 ? css("--good") : css("--warn"));
   }
-  animateBuddy(now);
+  if (document.body.classList.contains("tech")) updateTech(now); else animateBuddy(now);
   drawRaw(); drawTrend(); drawBands();
   requestAnimationFrame(render);
 }

@@ -49,7 +49,7 @@
              animation:rise 2.4s ease-out forwards; }
   @keyframes rise { from { transform:translateY(0) scale(1); opacity:1; } to { transform:translateY(-140px) scale(.3); opacity:0; } }
 
-  #message { position:absolute; left:0; right:0; top:22px; text-align:center; padding:0 20px; }
+  #message { position:absolute; left:0; right:0; top:58px; text-align:center; padding:0 20px; }
   #message .big { font-size:clamp(22px, 5vw, 30px); font-weight:800; text-shadow:0 2px 12px rgba(0,0,0,.25); }
   #message .small { color:rgba(255,255,255,.92); margin-top:4px; font-weight:600; text-shadow:0 1px 8px rgba(0,0,0,.35); }
 
@@ -84,10 +84,44 @@
   canvas { width:100%; height:140px; display:block; }
   .stats { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; }
   .stats span:nth-child(odd) { color:var(--muted); }
+  /* ---------- view switch ---------- */
+  .topbar { position:absolute; top:10px; left:12px; right:12px; z-index:3; display:flex; align-items:center; justify-content:space-between; pointer-events:none; }
+  .brand { font-weight:800; letter-spacing:.02em; opacity:.9; }
+  .views { pointer-events:auto; display:flex; background:rgba(0,0,0,.28); border-radius:999px; padding:3px; backdrop-filter:blur(6px); }
+  .views button { flex:none; min-height:34px; padding:6px 14px; border-radius:999px; background:transparent; font-size:14px; }
+  .views button[aria-pressed="true"] { background:rgba(255,255,255,.9); color:#1d1840; }
+  body.tech .views button[aria-pressed="true"] { background:#cfe0ff; color:#070a18; }
+
+  /* ---------- technical view ---------- */
+  body.tech { background:#070a18; }
+  body.tech .sheet { background:#0e1328; }
+  #tech { position:relative; background:#070a18; padding-bottom:40px; }
+  .starwrap { position:relative; }
+  #star { width:100%; height:min(78vh, 680px, calc(100vw + 150px)); min-height:420px; display:block; }
+  .readout { position:absolute; left:14px; right:14px; bottom:12px; display:flex; justify-content:space-between;
+             font:12px/1.2 ui-monospace, Menlo, Consolas, monospace; color:rgba(200,212,255,.8); pointer-events:none; }
+  .readout b { color:#fff; font-weight:700; }
+  #dominantBox { position:absolute; top:56px; left:0; right:0; text-align:center; font:12px ui-monospace, Menlo, Consolas, monospace;
+                 color:rgba(200,212,255,.75); letter-spacing:.08em; text-transform:uppercase; pointer-events:none; }
+  #dominant { display:block; font:800 20px ui-sans-serif, system-ui, sans-serif; letter-spacing:0; text-transform:none; margin-top:2px; }
+  .legend { max-width:760px; margin:8px auto 0; padding:0 16px; display:grid; gap:6px; }
+  .legend .row { display:grid; grid-template-columns:14px 1fr auto; gap:4px 10px; align-items:center; padding:8px 12px; border-radius:12px; background:rgba(255,255,255,.05); }
+  .legend .sw { width:12px; height:12px; border-radius:50%; box-shadow:0 0 10px currentColor; background:currentColor; }
+  .legend .nm { font-weight:700; }
+  .legend .hz { font:12px ui-monospace, Menlo, Consolas, monospace; color:rgba(200,212,255,.65); margin-left:6px; font-weight:400; }
+  .legend .nt { grid-column:2; color:rgba(220,228,255,.7); font-size:13px; }
+  .legend .pc { grid-row:1 / span 2; grid-column:3; font:700 15px ui-monospace, Menlo, Consolas, monospace; text-align:right; min-width:54px; }
+  .legend .bar { grid-column:2 / span 2; height:4px; border-radius:2px; background:rgba(255,255,255,.08); overflow:hidden; }
+  .legend .bar div { height:100%; width:0; background:currentColor; transition:width .5s; }
   @media (prefers-reduced-motion: reduce) { .cloud, .aura, .star { animation:none; } }
 </style>
 </head>
 <body>
+<div class="topbar"><span class="brand">Myndset</span>
+  <div class="views" role="group" aria-label="View">
+    <button id="viewBuddy" aria-pressed="true">Buddy</button>
+    <button id="viewTech" aria-pressed="false">Technical</button>
+  </div></div>
 <section id="scene" aria-label="Meditation buddy">
   <div class="sun"></div>
   <div id="stars"></div>
@@ -131,6 +165,15 @@
   </div>
   <div id="message"><div class="big" id="msgBig">Hello!</div><div class="small" id="msgSmall">Connect your headset, or try the demo.</div></div>
   <div id="scoreTag" hidden>Calm level <span id="score">0</span></div>
+</section>
+
+<section id="tech" hidden aria-label="Brainwave starburst">
+  <div class="starwrap">
+  <canvas id="star"></canvas>
+  <div id="dominantBox">Strongest band<span id="dominant">Waiting for signal</span></div>
+  <div class="readout"><span>ATT <b id="tAtt">--</b> · MED <b id="tMed">--</b></span><span>SIG <b id="tSig">--</b> · <b id="tRate">0</b> Hz</span></div>
+  </div>
+  <div class="legend" id="legend"></div>
 </section>
 
 <section class="sheet">
