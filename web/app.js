@@ -30,10 +30,10 @@ function setStatus(text, color) {
 }
 
 function setConnected(on) {
-  $("connect").disabled = on || !("serial" in navigator);
-  $("demo").disabled = on;
-  $("disconnect").disabled = !on;
-  $("record").disabled = !on;
+  $("connect").hidden = on;
+  $("demo").hidden = on;
+  $("disconnect").hidden = !on;
+  $("record").hidden = !on;
 }
 
 function resetData() {
@@ -149,7 +149,7 @@ function handleBytes(bytes) {
 function stopRecording() {
   const r = state.recording;
   state.recording = null;
-  $("record").textContent = "Start recording";
+  $("record").textContent = "⏺ Record session";
   $("recInfo").textContent = "off";
   const stamp = r.started.toISOString().slice(0, 19).replace(/[:T]/g, "-");
   download(`myndset-${stamp}.csv`,
@@ -168,7 +168,7 @@ function download(name, text) {
 $("record").onclick = () => {
   if (state.recording) return stopRecording();
   state.recording = { started: new Date(), summary: [], raw: [] };
-  $("record").textContent = "Stop and save";
+  $("record").textContent = "⏹ Stop and save";
 };
 
 // ---------- drawing ----------
@@ -176,6 +176,7 @@ $("record").onclick = () => {
 function fitCanvas(c) {
   const dpr = window.devicePixelRatio || 1;
   const w = c.clientWidth, h = c.clientHeight;
+  if (!w || !h) return [null, 0, 0];
   if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
   const ctx = c.getContext("2d");
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -186,7 +187,9 @@ function fitCanvas(c) {
 const css = (v) => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 
 function drawRaw() {
+  if (!$("details").open) return;
   const [ctx, w, h] = fitCanvas($("raw"));
+  if (!ctx) return;
   const n = state.raw.length;
   let lo = Infinity, hi = -Infinity;
   for (const v of state.raw) { if (v < lo) lo = v; if (v > hi) hi = v; }
@@ -203,7 +206,9 @@ function drawRaw() {
 }
 
 function drawTrend() {
+  if (!$("details").open) return;
   const [ctx, w, h] = fitCanvas($("trend"));
+  if (!ctx) return;
   ctx.strokeStyle = "#2c3147";
   for (const g of [25, 50, 75]) { const y = h - g / 100 * h; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
   [[0, "--att"], [1, "--med"]].forEach(([k, color]) => {
@@ -220,7 +225,9 @@ function drawTrend() {
 }
 
 function drawBands() {
+  if (!$("details").open) return;
   const [ctx, w, h] = fitCanvas($("bands"));
+  if (!ctx) return;
   const labels = ["δ", "θ", "αL", "αH", "βL", "βH", "γL", "γM"];
   const bw = w / BANDS.length;
   ctx.font = "12px system-ui";
@@ -238,6 +245,83 @@ function drawBands() {
 
 let lastRate = { t: performance.now(), n: 0, rate: 0 };
 
+// ---------- the floating buddy ----------
+
+const root = document.documentElement;
+const scene = $("scene");
+const buddy = { lift: 0, last: performance.now(), lastSparkle: 0 };
+
+// A few stars for the night sky at low levels.
+for (let i = 0; i < 28; i++) {
+  const s = document.createElement("div");
+  s.className = "star";
+  s.style.left = Math.random() * 100 + "%";
+  s.style.top = Math.random() * 55 + "%";
+  s.style.animationDelay = -Math.random() * 3 + "s";
+  $("stars").appendChild(s);
+}
+
+const SKY_LOW = [[0x2a, 0x23, 0x50], [0x5a, 0x3f, 0x7a], [0xc7, 0x7d, 0x8e]];   // dusk
+const SKY_HIGH = [[0x6f, 0xb6, 0xf2], [0xa9, 0xd8, 0xf7], [0xff, 0xd9, 0xa8]];  // bright morning
+const mix = (a, b, t) => `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",")})`;
+
+// What the buddy should say, and the target height (0..1), from the latest data.
+function mood() {
+  const ps = state.poorSignal;
+  if (!state.port) return [0, "Hello!", "Connect your headset, or try the demo."];
+  if (state.port !== "demo" && state.parser.good === 0) return [0, "Connecting…", "Make sure the headset is switched on."];
+  if (ps == null || ps >= 200) return [0, "Put the headset on", "Sensor on your forehead, clip on your left earlobe."];
+  if (ps > 50) return [0, "Almost there", "Adjust the forehead sensor for a clearer signal."];
+  if (state.att == null && state.med == null) return [0, "Getting to know you…", "Sit still and breathe for a few seconds."];
+  const level = ((state.att ?? 0) + (state.med ?? 0)) / 200;
+  if (level < 0.35) return [level, "Breathe slowly…", "Relax your face and shoulders to float higher."];
+  if (level < 0.6) return [level, "You're lifting off", "Keep your breathing slow and steady."];
+  if (level < 0.8) return [level, "Floating nicely", "Lovely. Stay with your breath."];
+  return [level, "Above the clouds ✨", "Deep calm and focus."];
+}
+
+function sparkle() {
+  const r = $("buddy").getBoundingClientRect(), sr = scene.getBoundingClientRect();
+  const s = document.createElement("div");
+  s.className = "sparkle";
+  s.style.left = r.left - sr.left + 20 + Math.random() * (r.width - 40) + "px";
+  s.style.top = r.top - sr.top + r.height * (0.3 + Math.random() * 0.6) + "px";
+  scene.appendChild(s);
+  setTimeout(() => s.remove(), 2500);
+}
+
+function animateBuddy(now) {
+  const dt = Math.min(0.1, (now - buddy.last) / 1000);
+  buddy.last = now;
+  const [target, big, small] = mood();
+  // Ease toward the target so it glides rather than jumps.
+  buddy.lift += (target - buddy.lift) * Math.min(1, dt * 0.9);
+  const lift = buddy.lift;
+
+  const H = scene.clientHeight;
+  const maxY = Math.max(0, H - 70 - $("buddy").clientHeight - 90);
+  const bob = Math.sin(now / 900) * 6 * Math.min(1, lift * 8);
+  $("buddy").style.setProperty("--y", (lift * maxY + bob).toFixed(1));
+  root.style.setProperty("--lift", lift.toFixed(3));
+  scene.style.setProperty("--sky1", mix(SKY_LOW[0], SKY_HIGH[0], lift));
+  scene.style.setProperty("--sky2", mix(SKY_LOW[1], SKY_HIGH[1], lift));
+  scene.style.setProperty("--sky3", mix(SKY_LOW[2], SKY_HIGH[2], lift));
+
+  // Brighter aura with more calm; bigger smile as it rises.
+  $("aura").setAttribute("opacity", (0.15 + ((state.med ?? 0) / 100) * 0.85 * (target > 0 ? 1 : 0.3)).toFixed(2));
+  $("mouth").setAttribute("d", `M90 86 Q100 ${(90 + lift * 10).toFixed(1)} 110 86`);
+
+  if (lift > 0.7 && now - buddy.lastSparkle > 350 - lift * 200) {
+    buddy.lastSparkle = now;
+    sparkle();
+  }
+
+  if ($("msgBig").textContent !== big) $("msgBig").textContent = big;
+  if ($("msgSmall").textContent !== small) $("msgSmall").textContent = small;
+  $("scoreTag").hidden = target === 0;
+  $("score").textContent = Math.round(target * 100);
+}
+
 function render() {
   const now = performance.now();
   if (now - lastRate.t >= 1000) {
@@ -248,13 +332,16 @@ function render() {
   $("attBar").style.width = (state.att ?? 0) + "%";
   $("medBar").style.width = (state.med ?? 0) + "%";
   const ps = state.poorSignal;
-  $("signal").textContent = ps == null ? "–" : ps === 0 ? "Good" : ps >= 200 ? "No contact: adjust the forehead sensor and ear clip" : `Noisy (${ps})`;
+  $("signal").textContent = ps == null ? "–" : ps === 0 ? "Good" : ps >= 200 ? "No contact" : `Noisy (${ps})`;
   $("signal").style.color = ps == null ? "" : ps === 0 ? css("--good") : ps >= 200 ? css("--bad") : css("--warn");
   $("rate").textContent = state.port ? `${Math.round(lastRate.rate)} samples/s` : "–";
   $("blinks").textContent = state.blinks;
   $("packets").textContent = `${state.parser.good} ok, ${state.parser.bad} bad`;
   if (state.recording) $("recInfo").textContent = `${Math.round((Date.now() - state.recording.started) / 1000)} s`;
-  if (state.port && state.port !== "demo" && state.parser.good > 0) setStatus("Connected", css("--good"));
+  if (state.port && state.port !== "demo" && state.parser.good > 0) {
+    setStatus(ps === 0 ? "Headset connected, good signal" : "Headset connected, adjust the fit", ps === 0 ? css("--good") : css("--warn"));
+  }
+  animateBuddy(now);
   drawRaw(); drawTrend(); drawBands();
   requestAnimationFrame(render);
 }

@@ -4,7 +4,9 @@
 
 ![Myndset on desktop](docs/screenshot-desktop.png)
 
-Live reader for the NeuroSky MindWave Mobile 2 (MW003) EEG headset. It shows
+Live reader for the NeuroSky MindWave Mobile 2 (MW003) EEG headset. A smiling
+meditating character floats higher as your focus and calm rise and sinks as
+they drop. Under "Brainwave details" it also shows
 signal quality, attention and meditation, blinks, the raw EEG wave (512
 samples/s) and the 8 brainwave band powers, and can record everything to CSV.
 

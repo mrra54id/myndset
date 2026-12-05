@@ -115,9 +115,11 @@ export class SimulatedHeadset {
       parts.push(buildPacket([0x80, 2, v >> 8, v & 0xff]));
       this.t++;
       if (this.t % 512 === 0) {
+        // Drift slowly between relaxed and restless (40 s cycle) so the demo rises and falls.
         const clamp = (x) => Math.max(1, Math.min(100, x));
-        this.att = clamp(this.att + Math.round((Math.random() - 0.5) * 16));
-        this.med = clamp(this.med + Math.round((Math.random() - 0.5) * 16));
+        const goal = 50 + 40 * Math.sin((2 * Math.PI * this.t) / (512 * 40));
+        this.att = clamp(Math.round(this.att + (goal - this.att) * 0.25 + (Math.random() - 0.5) * 12));
+        this.med = clamp(Math.round(this.med + (goal + 5 - this.med) * 0.25 + (Math.random() - 0.5) * 12));
         const bands = [];
         for (const base of [400000, 80000, 30000, 20000, 15000, 12000, 6000, 3000]) {
           const x = Math.min(0xffffff, Math.round(base * Math.exp(0.5 * this.gauss())));
