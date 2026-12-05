@@ -1,5 +1,5 @@
-import { BANDS, Parser, SimulatedHeadset } from "./thinkgear.js";
-import { BAND_INFO, bandShares, drawStar } from "./star.js";
+import { BANDS, Parser, SimulatedHeadset } from "./thinkgear.js?v=4";
+import { BAND_INFO, bandShares, drawStar } from "./star.js?v=4";
 
 const SPP_UUID = "00001101-0000-1000-8000-00805f9b34fb"; // Bluetooth Serial Port Profile
 const BAUD = 57600;
