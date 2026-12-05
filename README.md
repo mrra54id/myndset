@@ -4,9 +4,14 @@
 
 ![Myndset on desktop](docs/screenshot-desktop.png)
 
+![Technical view](docs/screenshot-technical.png)
+
 Live reader for the NeuroSky MindWave Mobile 2 (MW003) EEG headset. A smiling
 meditating character floats higher as your focus and calm rise and sinks as
-they drop. Under "Brainwave details" it also shows
+they drop. A **Technical** view (switch at the top) shows the 8 brainwave bands
+as a labelled starburst of light radiating from a central core: ray length is
+band power, ray width is its share of the total, and particles stream outward
+faster for higher frequencies. Under "Brainwave details" it also shows
 signal quality, attention and meditation, blinks, the raw EEG wave (512
 samples/s) and the 8 brainwave band powers, and can record everything to CSV.
 
