@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Myndset</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#14161f">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: dark; --bg:#14161f; --card:#1d2030; --text:#e8eaf2; --muted:#9aa0b5;
+          --att:#4fb3ff; --med:#b48cff; --good:#3ecf8e; --warn:#f5b041; --bad:#f2545b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.4 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+         background:var(--bg); color:var(--text); }
+  header { display:flex; flex-wrap:wrap; gap:8px; align-items:center; padding:12px 16px;
+           position:sticky; top:0; background:var(--bg); z-index:1; }
+  h1 { font-size:20px; margin:0 auto 0 0; }
+  button { font:inherit; padding:10px 14px; border-radius:10px; border:0; cursor:pointer;
+           background:#2c3147; color:var(--text); min-height:44px; }
+  button.primary { background:var(--att); color:#06121f; font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+  main { display:grid; gap:12px; padding:0 16px 24px;
+         grid-template-columns:repeat(auto-fit, minmax(300px, 1fr)); }
+  .card { background:var(--card); border-radius:14px; padding:14px; }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); margin:0 0 8px; }
+  .wide { grid-column:1 / -1; }
+  .gauges { display:flex; gap:12px; }
+  .gauge { flex:1; text-align:center; }
+  .gauge .num { font-size:44px; font-weight:700; }
+  .gauge .lbl { color:var(--muted); }
+  .meter { height:8px; background:#2c3147; border-radius:4px; overflow:hidden; margin-top:6px; }
+  .meter div { height:100%; width:0; transition:width .4s; }
+  canvas { width:100%; height:160px; display:block; }
+  #status { padding:0 16px 8px; color:var(--muted); }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; background:var(--muted); margin-right:6px; }
+  .stats { display:grid; grid-template-columns:auto 1fr; gap:4px 12px; }
+  .stats span:nth-child(odd) { color:var(--muted); }
+  #note { padding:0 16px 12px; color:var(--warn); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Myndset</h1>
+  <button id="connect" class="primary">Connect headset</button>
+  <button id="demo">Demo mode</button>
+  <button id="disconnect" disabled>Disconnect</button>
+  <button id="record" disabled>Start recording</button>
+</header>
+<div id="note" hidden></div>
+<div id="status"><span class="dot" id="dot"></span><span id="statusText">Not connected</span></div>
+<main>
+  <section class="card">
+    <h2>eSense</h2>
+    <div class="gauges">
+      <div class="gauge"><div class="num" id="att" style="color:var(--att)">–</div><div class="lbl">Attention</div>
+        <div class="meter"><div id="attBar" style="background:var(--att)"></div></div></div>
+      <div class="gauge"><div class="num" id="med" style="color:var(--med)">–</div><div class="lbl">Meditation</div>
+        <div class="meter"><div id="medBar" style="background:var(--med)"></div></div></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Signal</h2>
+    <div class="stats">
+      <span>Contact</span><span id="signal">–</span>
+      <span>Raw rate</span><span id="rate">–</span>
+      <span>Blinks</span><span id="blinks">0</span>
+      <span>Packets</span><span id="packets">0 ok, 0 bad</span>
+      <span>Recording</span><span id="recInfo">off</span>
+    </div>
+  </section>
+  <section class="card wide"><h2>Raw EEG (last 2 s)</h2><canvas id="raw" height="160"></canvas></section>
+  <section class="card"><h2>Attention / meditation (last 2 min)</h2><canvas id="trend" height="160"></canvas></section>
+  <section class="card"><h2>Band power (log scale)</h2><canvas id="bands" height="160"></canvas></section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
